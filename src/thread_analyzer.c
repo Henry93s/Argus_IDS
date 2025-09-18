@@ -360,13 +360,15 @@ void* analyzer_thread_main(void* args) {
     printf("=== Loaded Rules ===\n");
     while (rule != NULL) {
         rule_count++;
-        printf("Rule ID: %d, Type: %s, Msg: %s, Content: %s, PCRE: %s\n",
+        printf("Rule ID: %d, Type: %s, Msg: %s, Content: %s, PCRE: %s, Severity: %s\n", 
             rule->id,
             (rule->type == RULE_TYPE_HEADER) ? "HEADER" :
             (rule->type == RULE_TYPE_PAYLOAD) ? "PAYLOAD" : "UNKNOWN",
             rule->msg ? rule->msg : "",
             rule->content ? rule->content : "(null)",
-            rule->has_pcre ? rule->pcre_str : "(null)");
+            rule->has_pcre ? rule->pcre_str : "(null)",
+            (rule->severity == 3) ? "Low" :
+                (rule->severity == 2) ? "High" : "Critical");
             rule = rule->next;
     }
     printf("=== Total Rules Loaded: %d ===\n", rule_count);
@@ -420,10 +422,28 @@ void* analyzer_thread_main(void* args) {
                 printf("[Analyzer Thread] MATCHED! Rule ID: %d, Msg: %s\n", rule->id, rule->msg);
                 AlertData* new_alert = (AlertData*)malloc(sizeof(AlertData));
                 if (new_alert) {
+                    // - new_alert 상세 정보 채우기
+                    memset(new_alert, 0, sizeof(AlertData));
+                    // time, srcIP, dstIP, protocol, srcPort, dstPort, severity
+                    // 1. time
+                    new_alert->time = time(NULL);
+                    // 2. srcIP, dstIP, srcPort, dstPort
+                    new_alert->srcIp = data->srcIp;
+                    new_alert->dstIp = data->dstIp;
+                    new_alert->srcPort = data->srcPort;
+                    new_alert->dstPort = data->dstPort;
+                    new_alert->proto = data->ipHeader.protocol;
+                    new_alert->data = data->data;
+                    // 3. severity (1:critical, 2: high, 3: low)
+                    new_alert->severity = rule->severity;
+                    // 4. payload, payload 길이(len) (payload는 최대 2KB만 복사)
+                    new_alert->len = (data->len > 2048) ? 2048 : data->len;
+                    memcpy(new_alert->data, data->data, new_alert->len);
 
+                    // 5. msg
                     strncpy(new_alert->msg, rule->msg, sizeof(new_alert->msg) - 1);
-                    // ... new_alert에 IP, Port 등 상세 정보 채우기 ...
-                    // tsAlertqPush(alertQueue, new_alert);
+
+                    
                 }
             }
             rule = rule->next;

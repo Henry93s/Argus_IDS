@@ -120,6 +120,13 @@ void rulesetInit(RuleSet* rs, const char* filepath) {
                 strncpy(new_rule->msg, opt_val, sizeof(new_rule->msg) - 1);
                 free(opt_val);
             }
+
+            // severity
+            opt_val = parse_option(options_start, "severity");
+            if(opt_val){
+                strncpy(new_rule->severity, opt_val, sizeof(new_rule->severity) - 1);
+                free(opt_val);
+            }
             
             // flags
             opt_val = parse_option(options_start, "flags");

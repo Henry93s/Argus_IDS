@@ -142,10 +142,18 @@ typedef struct {
     unsigned len; // 재조합된 페이로드 길이
 } AnalyzingData;
 
-// (임시용) 분석 결과를 담을 Alert 구조체
+// 분석 결과를 담을 Alert 구조체
 typedef struct {
-    char msg[512];
-    // 기타 경고 데이터들...
+    time_t time;
+    uint32_t srcIp;
+    uint32_t dstIp;
+    uint16_t srcPort;
+    uint16_t dstPort;
+    unsigned char* data; // 재조합된 페이로드 데이터
+    unsigned len; // 재조합된 페이로드 길이
+    int severity; // 1 : critical, 2 : high, 3 : low
+    uint8_t proto; // ipheader -> data -> protocol
+    char msg[512]; // 분석 탐지된 결과 메시지
 } AlertData;
 
 // 큐의 각 노드를 나타내는 구조체

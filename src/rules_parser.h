@@ -22,6 +22,8 @@ typedef struct Rule {
     // 공통 fields
     char msg[256];
     struct Rule* next;
+    // severity
+    char severity[256];
 } Rule;
 
 typedef struct {
