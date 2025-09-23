@@ -182,7 +182,7 @@ typedef struct {
 // 각 스레드에 필요한 자원들의 포인터를 담는 구조체
 typedef struct {
     PacketQueue* packetQueue;
-    // AlertQueue* alertQueue;
+    AlertQueue* alertQueue;
     SessionManager* sessionManager;
     volatile sig_atomic_t* isRunning;
     AnalyzingDataQueue* analyzingQueue;
