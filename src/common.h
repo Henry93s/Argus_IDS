@@ -144,9 +144,9 @@ typedef struct {
 
 // 분석 결과를 담을 Alert 구조체
 typedef struct {
-    time_t time;
-    uint32_t srcIp;
-    uint32_t dstIp;
+    char time[64];
+    char srcIp[128];
+    char dstIp[128];
     uint16_t srcPort;
     uint16_t dstPort;
     unsigned char* data; // 재조합된 페이로드 데이터
