@@ -446,18 +446,8 @@ void* analyzer_thread_main(void* args) {
                     struct tm *tm_info = localtime(&nows);
                     strftime(new_alert->time, sizeof(new_alert->time), "%Y-%m-%d %H:%M:%S", tm_info);
                     // 2. srcIP, dstIP, srcPort, dstPort
-                    // srcIP를 "x.x.x.x" 형태로 저장
-                    snprintf(new_alert->srcIp, sizeof(new_alert->srcIp), "%u.%u.%u.%u",
-                            data->ipHeader.srcIP[0],
-                            data->ipHeader.srcIP[1],
-                            data->ipHeader.srcIP[2],
-                            data->ipHeader.srcIP[3]);
-                    // dstIP를 "x.x.x.x" 형태로 저장
-                    snprintf(new_alert->dstIp, sizeof(new_alert->dstIp), "%u.%u.%u.%u",
-                            data->ipHeader.dstIP[0],
-                            data->ipHeader.dstIP[1],
-                            data->ipHeader.dstIP[2],
-                            data->ipHeader.dstIP[3]);
+                    memcpy(new_alert->srcIp, data->ipHeader.srcIP, 4);
+                    memcpy(new_alert->dstIp, data->ipHeader.dstIP, 4);
                     
                     //new_alert->srcIp = data->srcIp;
                     //new_alert->dstIp = data->dstIp;
@@ -474,11 +464,19 @@ void* analyzer_thread_main(void* args) {
                     // 5. msg
                     strncpy(new_alert->msg, rule->msg, sizeof(new_alert->msg) - 1);
                     // new_alert DEBUG 출력
-                    /* 
+                    /*
                     printf("======= ALERT =======\n");
                     printf("Time       : %s\n", new_alert->time);
-                    printf("Source IP  : %s\n", new_alert->srcIp);
-                    printf("Dest IP    : %s\n", new_alert->dstIp);
+                    printf("srcIp: %u.%u.%u.%u\n",
+                            new_alert->srcIp[0],
+                            new_alert->srcIp[1],
+                            new_alert->srcIp[2],
+                            new_alert->srcIp[3]);
+                    printf("dstIp: %u.%u.%u.%u\n",
+                            new_alert->dstIp[0],
+                            new_alert->dstIp[1],
+                            new_alert->dstIp[2],
+                            new_alert->dstIp[3]);
                     printf("Source Port: %u\n", new_alert->srcPort);
                     printf("Dest Port  : %u\n", new_alert->dstPort);
                     printf("Protocol   : %s (%u)\n", proto_str(new_alert->proto), new_alert->proto);
@@ -491,12 +489,11 @@ void* analyzer_thread_main(void* args) {
                         }
                         printf("\n");
                     }
-                
                     printf("Message    : %s\n", new_alert->msg);
                     printf("=====================\n");
                     */
-                                }
-                }
+                    }
+            }
                 rule = rule->next;
         }
                     
