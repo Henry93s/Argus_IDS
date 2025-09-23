@@ -353,6 +353,14 @@ const char* severity_to_str(severity_t sev) {
         default: return "Unknown";
     }
 }
+const char* proto_str(uint8_t p) {
+    switch(p) {
+        case 1: return "ICMP";
+        case 6: return "TCP";
+        case 17: return "UDP";
+        default: return "OTHER";
+    }
+}
 // 프로토콜별 분석 함수 - End
 
 void* analyzer_thread_main(void* args) {
@@ -434,12 +442,17 @@ void* analyzer_thread_main(void* args) {
                     memset(new_alert, 0, sizeof(AlertData));
                     // time, srcIP, dstIP, protocol, srcPort, dstPort, severity
                     // 1. time
-                    new_alert->time = time(NULL);
+                    time_t nows = time(NULL);
+                    struct tm *tm_info = localtime(&nows);
+                    strftime(new_alert->time, sizeof(new_alert->time), "%Y-%m-%d %H:%M:%S", tm_info);
                     // 2. srcIP, dstIP, srcPort, dstPort
-                    new_alert->srcIp = data->srcIp;
-                    new_alert->dstIp = data->dstIp;
-                    new_alert->srcPort = data->srcPort;
-                    new_alert->dstPort = data->dstPort;
+                    memcpy(new_alert->srcIp, data->ipHeader.srcIP, 4);
+                    memcpy(new_alert->dstIp, data->ipHeader.dstIP, 4);
+                    
+                    //new_alert->srcIp = data->srcIp;
+                    //new_alert->dstIp = data->dstIp;
+                    new_alert->srcPort = data->tcpHeader.srcPort;
+                    new_alert->dstPort = data->tcpHeader.dstPort;
                     new_alert->proto = data->ipHeader.protocol;
                     new_alert->data = data->data;
                     // 3. severity (1:Critical, 2: High, 3: Low)
@@ -450,13 +463,40 @@ void* analyzer_thread_main(void* args) {
 
                     // 5. msg
                     strncpy(new_alert->msg, rule->msg, sizeof(new_alert->msg) - 1);
-
-                    
-                }
+                    // new_alert DEBUG 출력
+                    /*
+                    printf("======= ALERT =======\n");
+                    printf("Time       : %s\n", new_alert->time);
+                    printf("srcIp: %u.%u.%u.%u\n",
+                            new_alert->srcIp[0],
+                            new_alert->srcIp[1],
+                            new_alert->srcIp[2],
+                            new_alert->srcIp[3]);
+                    printf("dstIp: %u.%u.%u.%u\n",
+                            new_alert->dstIp[0],
+                            new_alert->dstIp[1],
+                            new_alert->dstIp[2],
+                            new_alert->dstIp[3]);
+                    printf("Source Port: %u\n", new_alert->srcPort);
+                    printf("Dest Port  : %u\n", new_alert->dstPort);
+                    printf("Protocol   : %s (%u)\n", proto_str(new_alert->proto), new_alert->proto);
+                    printf("Severity   : %s (%d)\n", severity_to_str(new_alert->severity), new_alert->severity);
+                    printf("Payload Len: %u\n", new_alert->len);
+                    if(new_alert->data && new_alert->len > 0) {
+                        printf("Payload    : ");
+                        for(unsigned i = 0; i < new_alert->len; i++) {
+                            printf("%02X ", new_alert->data[i]); // 16진수 출력
+                        }
+                        printf("\n");
+                    }
+                    printf("Message    : %s\n", new_alert->msg);
+                    printf("=====================\n");
+                    */
+                    }
             }
-            rule = rule->next;
+                rule = rule->next;
         }
-        
+                    
         // 2. 사용한 데이터 메모리 해제
         if (data->data != NULL) {
             free(data->data); // 페이로드 해제

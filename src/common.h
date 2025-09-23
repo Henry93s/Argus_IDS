@@ -145,10 +145,10 @@ typedef struct {
 } AnalyzingData;
 
 // 분석 결과를 담을 Alert 구조체
-typedef struct alertData{
-    time_t time;
-    uint32_t srcIp;
-    uint32_t dstIp;
+typedef struct {
+    char time[64];
+    unsigned char srcIp[4];
+    unsigned char dstIp[4];
     uint16_t srcPort;
     uint16_t dstPort;
     unsigned char* data; // 재조합된 페이로드 데이터
