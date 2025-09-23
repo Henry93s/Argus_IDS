@@ -122,9 +122,19 @@ void rulesetInit(RuleSet* rs, const char* filepath) {
             }
 
             // severity
+            // ruleset.c 또는 parse_option 처리하는 부분
             opt_val = parse_option(options_start, "severity");
-            if(opt_val){
-                strncpy(new_rule->severity, opt_val, sizeof(new_rule->severity) - 1);
+            if (opt_val) {
+                int sev_int = atoi(opt_val);   // conf 에서 읽은 "3" → 3
+                switch (sev_int) {
+                    case 3: new_rule->severity = SEV_LOW; break;
+                    case 2: new_rule->severity = SEV_HIGH; break;
+                    case 1: new_rule->severity = SEV_CRITICAL; break;
+                    default:
+                        fprintf(stderr, "Unknown severity value %d, defaulting to CRITICAL\n", sev_int);
+                        new_rule->severity = SEV_CRITICAL;
+                        break;
+                }
                 free(opt_val);
             }
             
