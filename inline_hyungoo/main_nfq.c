@@ -1,4 +1,5 @@
 //cat > main_nfq.c <<'EOF'
+#include "ui_tap.h" // ui telemetry str/qit
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -30,6 +31,7 @@ int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IOLBF, 0); // line_buffered
     signal(SIGINT, on_sigint);
     signal(SIGTERM, on_sigint);
+    signal(SIGPIPE, SIG_IGN);
 
     // rule engine init
     if(ruleset_init(NULL) != 0) {
@@ -69,9 +71,24 @@ int main(int argc, char** argv) {
 
     printf("[NFQ] qnum=%u copy=%u qlen=%u rcvbuf=%uMB\n", qnum, copy_b, qlen, rcvbuf_mb);
 
+    // === UI telemetry(UDP 127.0.0.1:9090) init ===
+    const char* ui_host=getenv("ARGUS_UI_HOST");
+    if (!ui_host || !*ui_host) ui_host="127.0.0.1";
+    unsigned ui_port=get_uenv("ARGUS_UI_PORT",9090);
+    unsigned ui_qcap=get_uenv("ARGUS_UI_QCAP",8192);
+
+    if (ui_tap_start(ui_host, (uint16_t)ui_port, ui_qcap) != 0) {
+        fprintf(stderr, "[UI] telemetry start FAILED -> %s:%u (qcap=%u)\n", ui_host, ui_port, ui_qcap);
+    } else {
+        printf("[UI] telemetry -> %s:%u (qcap=%u)\n", ui_host, ui_port, ui_qcap);
+    }
+
     // based NFQueue init/loop en)
     int rc = run_nfq((uint16_t)qnum);
     
+    // UI telemetry quit
+    ui_tap_stop();
+
     shm_ipc_close(&g_ipc);
     if(!persist_on) {
         shm_ipc_unlink_all();
