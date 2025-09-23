@@ -21,8 +21,10 @@
 #include "sessionManager.h"
 #include "thread_analyzer.h" // 융합/위협 분석 스레드
 #include "ts_analyzing_queue.h" // analyzing data queue(파싱/분류 스레드 -> 분석 스레드에서 사용할 큐)
-// #include "thread_response.h"  // 후처리/로깅 스레드
+#include "thread_response.h"  // 후처리/로깅 스레드
 #include "../common_hyungoo/shm_ipc.h" // IPS -> IDS rawpacket 전송을 위한 공유 메모리 구조체 정의 헤더 include
+
+#include "ts_alert_queue.h"
 
 // hyungoo start
 static ssize_t write_all(int fd, const void* buf, size_t len) {
@@ -55,7 +57,7 @@ pthread_mutex_t client_sockets_mutex = PTHREAD_MUTEX_INITIALIZER;
 PacketQueue packetQueue;
 SessionManager sessionManager;
 AnalyzingDataQueue analyzingDataQueue;
-// AlertQueue alertQueue;
+AlertQueue alertQueue;
 
 // 프로그램의 종료를 제어하기 위한 플래그
 // volatile sig_atomic_t : 시그널 핸들러에서 사용하는 공유 변수를 안전하게 조작
@@ -135,7 +137,7 @@ int main(int argc, char *argv[]) {
     tsPacketqInit(&packetQueue, &is_running);
     tsAnalyzingqInit(&analyzingDataQueue, &is_running);
     // smInit 은 thread_parser.c 에서 수행함 !
-    // tsAlertqInit(&alertQueue, &is_running);
+    tsAlertqInit(&alertQueue, &is_running);
     memset(client_sockets, 0, sizeof(client_sockets));
     printf("공유 자원 초기화 완료.\n");
 
@@ -145,7 +147,7 @@ int main(int argc, char *argv[]) {
         .packetQueue = &packetQueue,
         .sessionManager = &sessionManager,
         .sharedBuffer = sharedBuffer_global, // 공유 메모리 포인터 전달
-        // .alertQueue = &alertQueue,
+        .alertQueue = &alertQueue,
         .analyzingQueue = &analyzingDataQueue,
         .isRunning = &is_running
     };
@@ -161,7 +163,7 @@ int main(int argc, char *argv[]) {
 
     // 워커 스레드 선언
     /* capture_tid, shm_receiver_tid */
-    pthread_t parser_tid, analyzer_tid /*, response_tid*/;
+    pthread_t parser_tid, analyzer_tid, response_tid;
     pthread_t connection_tid; // 클라이언트 연결 수락용 스레드
 
     printf("IDS 워커 스레드 생성 중...\n");
@@ -193,12 +195,12 @@ int main(int argc, char *argv[]) {
     }
     printf(" -> [OK] 2-3. 융합/위협 분석 스레드가 생성되었습니다.\n");
 
-    /*
+    
     if (pthread_create(&response_tid, NULL, response_thread_main, &common_args) != 0) {
         perror("후처리/로깅 스레드 생성 실패"); exit(EXIT_FAILURE);
     }
     printf(" -> [OK] 2-4. 후처리/로깅 스레드가 생성되었습니다.\n");
-    */
+    
 
     // 클라이언트 연결 수락 스레드 생성
     if (pthread_create(&connection_tid, NULL, client_connection_thread, (void*)&is_running) != 0) {
@@ -216,7 +218,7 @@ int main(int argc, char *argv[]) {
     */
     pthread_join(parser_tid, NULL);
     pthread_join(analyzer_tid, NULL);
-    // pthread_join(response_tid, NULL);
+    pthread_join(response_tid, NULL);
     pthread_join(connection_tid, NULL);
 
     // 공유 자원 해제

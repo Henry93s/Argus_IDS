@@ -4,6 +4,8 @@
 #include "shm_ipc.h"
 #include <signal.h>
 
+typedef struct alertQueue AlertQueue;
+
 // Header 구조체 정의들
 #pragma pack(push, 1)
 typedef struct EtherHeader{
@@ -143,7 +145,7 @@ typedef struct {
 } AnalyzingData;
 
 // 분석 결과를 담을 Alert 구조체
-typedef struct {
+typedef struct alertData{
     time_t time;
     uint32_t srcIp;
     uint32_t dstIp;
