@@ -344,6 +344,15 @@ bool analyze_http_payload(const Rule* rule, const AnalyzingData* data) {
 
     return false; // 모든 영역에서 매칭 실패
 }
+
+const char* severity_to_str(severity_t sev) {
+    switch (sev) {
+        case SEV_LOW: return "Low";
+        case SEV_HIGH: return "High";
+        case SEV_CRITICAL: return "Critical";
+        default: return "Unknown";
+    }
+}
 // 프로토콜별 분석 함수 - End
 
 void* analyzer_thread_main(void* args) {
@@ -367,8 +376,7 @@ void* analyzer_thread_main(void* args) {
             rule->msg ? rule->msg : "",
             rule->content ? rule->content : "(null)",
             rule->has_pcre ? rule->pcre_str : "(null)",
-            (rule->severity == 3) ? "Low" :
-                (rule->severity == 2) ? "High" : "Critical");
+            severity_to_str(rule->severity));
             rule = rule->next;
     }
     printf("=== Total Rules Loaded: %d ===\n", rule_count);
@@ -434,7 +442,7 @@ void* analyzer_thread_main(void* args) {
                     new_alert->dstPort = data->dstPort;
                     new_alert->proto = data->ipHeader.protocol;
                     new_alert->data = data->data;
-                    // 3. severity (1:critical, 2: high, 3: low)
+                    // 3. severity (1:Critical, 2: High, 3: Low)
                     new_alert->severity = rule->severity;
                     // 4. payload, payload 길이(len) (payload는 최대 2KB만 복사)
                     new_alert->len = (data->len > 2048) ? 2048 : data->len;
