@@ -6,6 +6,12 @@
 
 typedef enum { RULE_TYPE_HEADER, RULE_TYPE_PAYLOAD } RuleType;
 
+typedef enum {
+    SEV_CRITICAL = 1,
+    SEV_HIGH     = 2,
+    SEV_LOW      = 3
+} severity_t;
+
 typedef struct Rule {
     int id;
     RuleType type;
@@ -23,7 +29,7 @@ typedef struct Rule {
     char msg[256];
     struct Rule* next;
     // severity
-    char severity[256];
+    severity_t severity;
 } Rule;
 
 typedef struct {
