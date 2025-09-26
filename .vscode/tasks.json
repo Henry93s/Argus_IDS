@@ -7,7 +7,8 @@
             "args": [
                 "-fdiagnostics-color=always",
                 "-g",
-                "${file}",
+                "/home/kimsun/repos/Argus_IPS/src/*.c",
+                // "${file}",
                 "-o",
                 "${fileDirname}/${fileBasenameNoExtension}"
             ],

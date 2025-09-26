@@ -492,7 +492,19 @@ void* analyzer_thread_main(void* args) {
                     printf("Message    : %s\n", new_alert->msg);
                     printf("=====================\n");
                     */
+                    AlertQueue* alertQueue = thread_args->alertQueue;
+
+                    pthread_mutex_lock(&alertQueue->lock);
+                    while(isEmpty_alertQueue(alertQueue) && *isRunning){
+                        pthread_cond_wait(&alertQueue->cond, &alertQueue->lock);
                     }
+                    if (!*isRunning) {  
+                        pthread_mutex_unlock(&alertQueue->lock);
+                        break; // 즉시 종료
+                    }
+                    push_alertQueue(alertQueue, new_alert);
+                    pthread_mutex_unlock(&alertQueue->lock);
+                }
             }
                 rule = rule->next;
         }

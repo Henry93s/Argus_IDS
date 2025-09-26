@@ -11,7 +11,7 @@ void clear_alert(AlertContent *alertPtr)
 
 void print_alert(const AlertContent *alertPtr)
 {
-    printf("%d\n", *alertPtr);
+    // printf("%d\n", *alertPtr);
 }
 
 void copy_alert(AlertContent *dst, const AlertContent *src)
@@ -54,7 +54,7 @@ void push_alertQueue(AlertQueue *queue, const AlertContent* content)
 {
     AlertNode* newAlert = (AlertNode*)malloc(sizeof(AlertNode));
 
-    copy_alert(newAlert->content.data, content);
+    copy_alert(&newAlert->content, content);
 
     push_front_linkedList((LinkedList*)queue, (Node*)newAlert);
 }
@@ -80,7 +80,7 @@ void printList_alertQueue(AlertQueue *list)
     }
 }
 
-void tsAlertqDestroy(AnalyzingDataQueue *q)
+void tsAlertqDestroy(AlertQueue *q)
 {
     while(!isEmpty_alertQueue(q)){
         AlertContent* peeked = peek_front_alertQueue(q);
@@ -96,7 +96,7 @@ void tsAlertqDestroy(AnalyzingDataQueue *q)
     pthread_cond_destroy(&q->cond);
 }
 
-void tsAlertqSignalExit(AnalyzingDataQueue *q)
+void tsAlertqSignalExit(AlertQueue *q)
 {
     if (q == NULL) return;
     

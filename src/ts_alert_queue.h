@@ -22,12 +22,13 @@ typedef struct alertQueue{
 
 extern void clear_alert(AlertContent* alertPtr);
 extern void print_alert(const AlertContent* alertPtr);
+extern void copy_alert(AlertContent* dst, const AlertContent* src);
 
 extern void tsAlertqInit(AlertQueue* list, volatile sig_atomic_t* isRunningFlag);
 extern int getSize_alertQueue(AlertQueue* queue);
 extern int isEmpty_alertQueue(AlertQueue* queue);
 extern void pop_alertQueue(AlertQueue* queue);
-extern void push_alertQueue(AlertQueue* queue, AlertContent content);
+extern void push_alertQueue(AlertQueue* queue, const AlertContent* content);
 extern AlertContent* peek_alertQueue(AlertQueue* queue);
 extern AlertContent* peek_front_alertQueue(AlertQueue* queue);
 

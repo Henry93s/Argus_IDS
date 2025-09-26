@@ -64,6 +64,7 @@
     "cstdlib": "c",
     "signal.h": "c",
     "shm_ipc.h": "c",
-    "linkedlist.h": "c"
+    "linkedlist.h": "c",
+    "ts_alert_queue.h": "c"
   }
 }

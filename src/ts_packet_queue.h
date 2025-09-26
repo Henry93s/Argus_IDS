@@ -21,6 +21,6 @@ RawPacket* tsPacketqPop(PacketQueue* q);
 void tsPacketqDestroy(PacketQueue* q);
 
 // 프로그램 종료 시, 큐에서 대기 중인 스레드를 깨우는 함수
-void tsPacketqSignalExit(PacketQueue* q);
+extern void tsPacketqSignalExit(PacketQueue* q);
 
 #endif // TS_PACKET_QUEUE_H

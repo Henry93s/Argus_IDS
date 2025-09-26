@@ -21,6 +21,6 @@ AnalyzingData* tsAnalyzingqPop(AnalyzingDataQueue* q);
 void tsAnalyzingqDestroy(AnalyzingDataQueue* q);
 
 // 프로그램 종료 시, 큐에서 대기 중인 스레드를 깨우는 함수
-void tsAnalyzingqSignalExit(AnalyzingDataQueue* q);
+extern void tsAnalyzingqSignalExit(AnalyzingDataQueue* q);
 
 #endif // TS_ANALYZING_QUEUE_H
