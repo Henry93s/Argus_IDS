@@ -9,6 +9,9 @@
 #include <arpa/inet.h>
 // hyungoo start
 #include <errno.h> // plus
+
+#include <json-c/json.h>
+
 #include "shm_consumer.h" // shared memory consumer (최현구)
 // hyungoo end
 
@@ -314,10 +317,30 @@ void* handle_client_comm(void* arg) {
         // (예: "스트리밍 시작" 명령을 받으면, 홈캠 서버로 전달)
 
         // 명령 처리 후 응답처리 (간단하게 일단.. 첫 싲ㅏㄱ이므로 !)
+        AlertContent* alert = peek_alertQueue(&alertQueue);
 
-        // hyungoo : write_all 로 변경
-        const char* msg = "명령 수신 완료\n";
-        if (write_all(client_sock, msg, strlen(msg)) < 0) {
+        json_object* alertObj = json_object_new_object();
+
+        json_object_object_add(alertObj, "data", json_object_new_string(alert->data));
+        json_object_object_add(alertObj, "dstIp0", json_object_new_int(alert->dstIp[0]));
+        json_object_object_add(alertObj, "dstIp1", json_object_new_int(alert->dstIp[1]));
+        json_object_object_add(alertObj, "dstIp2", json_object_new_int(alert->dstIp[2]));
+        json_object_object_add(alertObj, "dstIp3", json_object_new_int(alert->dstIp[3]));
+        json_object_object_add(alertObj, "dstPort", json_object_new_int(alert->dstPort));
+        json_object_object_add(alertObj, "len", json_object_new_int(alert->len));
+        json_object_object_add(alertObj, "msg", json_object_new_string(alert->msg));
+        json_object_object_add(alertObj, "proto", json_object_new_int(alert->proto));
+        json_object_object_add(alertObj, "severity", json_object_new_int(alert->severity));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[0]));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[1]));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[2]));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[3]));
+        json_object_object_add(alertObj, "dstPort", json_object_new_int(alert->srcPort));
+        json_object_object_add(alertObj, "time", json_object_new_string(alert->time));
+
+        const char* alertObjStr = json_object_to_json_string(alertObj);
+
+        if (write(client_sock, alertObjStr, strlen(alertObjStr)) < 0) {
             perror("write_all");
         }
 
