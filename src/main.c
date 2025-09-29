@@ -9,6 +9,9 @@
 #include <arpa/inet.h>
 // hyungoo start
 #include <errno.h> // plus
+
+#include <json-c/json.h>
+
 #include "shm_consumer.h" // shared memory consumer (최현구)
 // hyungoo end
 
@@ -21,8 +24,10 @@
 #include "sessionManager.h"
 #include "thread_analyzer.h" // 융합/위협 분석 스레드
 #include "ts_analyzing_queue.h" // analyzing data queue(파싱/분류 스레드 -> 분석 스레드에서 사용할 큐)
-// #include "thread_response.h"  // 후처리/로깅 스레드
+#include "thread_response.h"  // 후처리/로깅 스레드
 #include "../common_hyungoo/shm_ipc.h" // IPS -> IDS rawpacket 전송을 위한 공유 메모리 구조체 정의 헤더 include
+
+#include "ts_alert_queue.h"
 
 // hyungoo start
 static ssize_t write_all(int fd, const void* buf, size_t len) {
@@ -55,7 +60,7 @@ pthread_mutex_t client_sockets_mutex = PTHREAD_MUTEX_INITIALIZER;
 PacketQueue packetQueue;
 SessionManager sessionManager;
 AnalyzingDataQueue analyzingDataQueue;
-// AlertQueue alertQueue;
+AlertQueue alertQueue;
 
 // 프로그램의 종료를 제어하기 위한 플래그
 // volatile sig_atomic_t : 시그널 핸들러에서 사용하는 공유 변수를 안전하게 조작
@@ -135,7 +140,7 @@ int main(int argc, char *argv[]) {
     tsPacketqInit(&packetQueue, &is_running);
     tsAnalyzingqInit(&analyzingDataQueue, &is_running);
     // smInit 은 thread_parser.c 에서 수행함 !
-    // tsAlertqInit(&alertQueue, &is_running);
+    tsAlertqInit(&alertQueue, &is_running);
     memset(client_sockets, 0, sizeof(client_sockets));
     printf("공유 자원 초기화 완료.\n");
 
@@ -145,7 +150,7 @@ int main(int argc, char *argv[]) {
         .packetQueue = &packetQueue,
         .sessionManager = &sessionManager,
         .sharedBuffer = sharedBuffer_global, // 공유 메모리 포인터 전달
-        // .alertQueue = &alertQueue,
+        .alertQueue = &alertQueue,
         .analyzingQueue = &analyzingDataQueue,
         .isRunning = &is_running
     };
@@ -161,7 +166,7 @@ int main(int argc, char *argv[]) {
 
     // 워커 스레드 선언
     /* capture_tid, shm_receiver_tid */
-    pthread_t parser_tid, analyzer_tid /*, response_tid*/;
+    pthread_t parser_tid, analyzer_tid, response_tid;
     pthread_t connection_tid; // 클라이언트 연결 수락용 스레드
 
     printf("IDS 워커 스레드 생성 중...\n");
@@ -193,12 +198,12 @@ int main(int argc, char *argv[]) {
     }
     printf(" -> [OK] 2-3. 융합/위협 분석 스레드가 생성되었습니다.\n");
 
-    /*
+    
     if (pthread_create(&response_tid, NULL, response_thread_main, &common_args) != 0) {
         perror("후처리/로깅 스레드 생성 실패"); exit(EXIT_FAILURE);
     }
     printf(" -> [OK] 2-4. 후처리/로깅 스레드가 생성되었습니다.\n");
-    */
+    
 
     // 클라이언트 연결 수락 스레드 생성
     if (pthread_create(&connection_tid, NULL, client_connection_thread, (void*)&is_running) != 0) {
@@ -216,7 +221,7 @@ int main(int argc, char *argv[]) {
     */
     pthread_join(parser_tid, NULL);
     pthread_join(analyzer_tid, NULL);
-    // pthread_join(response_tid, NULL);
+    pthread_join(response_tid, NULL);
     pthread_join(connection_tid, NULL);
 
     // 공유 자원 해제
@@ -312,10 +317,30 @@ void* handle_client_comm(void* arg) {
         // (예: "스트리밍 시작" 명령을 받으면, 홈캠 서버로 전달)
 
         // 명령 처리 후 응답처리 (간단하게 일단.. 첫 싲ㅏㄱ이므로 !)
+        AlertContent* alert = peek_alertQueue(&alertQueue);
 
-        // hyungoo : write_all 로 변경
-        const char* msg = "명령 수신 완료\n";
-        if (write_all(client_sock, msg, strlen(msg)) < 0) {
+        json_object* alertObj = json_object_new_object();
+
+        json_object_object_add(alertObj, "data", json_object_new_string(alert->data));
+        json_object_object_add(alertObj, "dstIp0", json_object_new_int(alert->dstIp[0]));
+        json_object_object_add(alertObj, "dstIp1", json_object_new_int(alert->dstIp[1]));
+        json_object_object_add(alertObj, "dstIp2", json_object_new_int(alert->dstIp[2]));
+        json_object_object_add(alertObj, "dstIp3", json_object_new_int(alert->dstIp[3]));
+        json_object_object_add(alertObj, "dstPort", json_object_new_int(alert->dstPort));
+        json_object_object_add(alertObj, "len", json_object_new_int(alert->len));
+        json_object_object_add(alertObj, "msg", json_object_new_string(alert->msg));
+        json_object_object_add(alertObj, "proto", json_object_new_int(alert->proto));
+        json_object_object_add(alertObj, "severity", json_object_new_int(alert->severity));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[0]));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[1]));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[2]));
+        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[3]));
+        json_object_object_add(alertObj, "dstPort", json_object_new_int(alert->srcPort));
+        json_object_object_add(alertObj, "time", json_object_new_string(alert->time));
+
+        const char* alertObjStr = json_object_to_json_string(alertObj);
+
+        if (write(client_sock, alertObjStr, strlen(alertObjStr)) < 0) {
             perror("write_all");
         }
 

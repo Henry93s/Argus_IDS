@@ -60,6 +60,11 @@
     "sessionmanager.h": "c",
     "in.h": "c",
     "common.h": "c",
-    "ts_packet_queue.h": "c"
+    "ts_packet_queue.h": "c",
+    "cstdlib": "c",
+    "signal.h": "c",
+    "shm_ipc.h": "c",
+    "linkedlist.h": "c",
+    "ts_alert_queue.h": "c"
   }
 }

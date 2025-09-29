@@ -1,3 +1,5 @@
+#ifndef LINKEDLIST
+#define LINKEDLIST
 
 typedef struct node {
     struct node* next;
@@ -22,3 +24,5 @@ extern Node* peek_back_linkedList(LinkedList*);
 extern Node* peek_front_linkedList(LinkedList*);
 
 extern void printList(LinkedList* list);
+
+#endif
