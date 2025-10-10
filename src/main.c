@@ -229,7 +229,7 @@ int main(int argc, char *argv[]) {
     tsPacketqDestroy(&packetQueue);
     tsAnalyzingqDestroy(&analyzingDataQueue);
     // smDestroy 는 thread_parser.c 에서 수행함 !
-    // tsAlertqDestroy(&alertQueue);
+    tsAlertqDestroy(&alertQueue);
     pthread_mutex_destroy(&client_sockets_mutex);
     
     // 공유 메모리 해제
@@ -263,20 +263,22 @@ void handle_shutdown_signal(int signal) {
     tsAlertqSignalExit(&alertQueue);
 
     // 공유 메모리 수신 스레드 깨우기
+    /*
     if (sharedBuffer_global != NULL) {
         pthread_mutex_lock(&sharedBuffer_global->lock);
         pthread_cond_broadcast(&sharedBuffer_global->cond_read);
         pthread_cond_broadcast(&sharedBuffer_global->cond_write);
         pthread_mutex_unlock(&sharedBuffer_global->lock);
     }
+    */
 
     // 클라이언트 수신 스레드 깨우기
-    
+    /*
     if(server_sock_global != -1){
         close(server_sock_global);
         server_sock_global = -1;
     }
-    
+    */
     if(server_sock_global != -1){
         int dummy_sock = socket(PF_INET, SOCK_STREAM, 0);
         if (dummy_sock != -1) {
