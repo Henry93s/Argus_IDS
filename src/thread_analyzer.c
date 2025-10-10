@@ -6,6 +6,9 @@
 #include <arpa/inet.h>
 #include <stdbool.h>
 #include <ctype.h> // isprint() 함수 사용
+#include <limits.h> // PATH_MAX
+#include <unistd.h>
+#include <libgen.h>
 #include "common.h"
 #include "ts_analyzing_queue.h"
 #include "ts_alert_queue.h"
@@ -369,8 +372,24 @@ void* analyzer_thread_main(void* args) {
     // AlertQueue* alertQueue = thread_args->alertQueue;
     volatile sig_atomic_t* isRunning = thread_args->isRunning;
 
+    // 1. 실행파일 경로 가져오기
+    char exe_path[PATH_MAX];
+    ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path)-1);
+    if (len == -1) {
+        perror("readlink");
+        return NULL;
+    }
+    exe_path[len] = '\0';
+
+    // 2. 실행파일 디렉토리 추출
+    char *dir = dirname(exe_path);
+
+    // 3. 룰 파일 경로 생성 (실행파일 기준 ../IDS_rules/IDS_rules.conf)
+    char rule_path[PATH_MAX];
+    snprintf(rule_path, sizeof(rule_path), "%s/IDS_rules/IDS_rules.conf", dir);
+    printf("%s\n\n", rule_path);
     RuleSet ruleSet;
-    rulesetInit(&ruleSet, "../IDS_rules/IDS_rules.conf"); // 룰 로딩
+    rulesetInit(&ruleSet, rule_path); // 룰 로딩
     // 룰 로딩 확인 - start
     Rule* rule = ruleSet.head;
     int rule_count = 0;

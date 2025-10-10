@@ -260,7 +260,7 @@ void handle_shutdown_signal(int signal) {
     // 큐에서 대기 중인 스레드를 깨우기 위한 추가 조치
     tsPacketqSignalExit(&packetQueue);
     tsAnalyzingqSignalExit(&analyzingDataQueue);
-    // tsAlertqSignalExit(&alertQueue);
+    tsAlertqSignalExit(&alertQueue);
 
     // 공유 메모리 수신 스레드 깨우기
     if (sharedBuffer_global != NULL) {
@@ -271,12 +271,12 @@ void handle_shutdown_signal(int signal) {
     }
 
     // 클라이언트 수신 스레드 깨우기
-    /*
+    
     if(server_sock_global != -1){
         close(server_sock_global);
         server_sock_global = -1;
     }
-    */
+    
     if(server_sock_global != -1){
         int dummy_sock = socket(PF_INET, SOCK_STREAM, 0);
         if (dummy_sock != -1) {
@@ -339,7 +339,7 @@ void* handle_client_comm(void* arg) {
         json_object_object_add(alertObj, "time", json_object_new_string(alert->time));
 
         const char* alertObjStr = json_object_to_json_string(alertObj);
-
+        
         if (write(client_sock, alertObjStr, strlen(alertObjStr)) < 0) {
             perror("write_all");
         }
