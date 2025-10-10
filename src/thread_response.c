@@ -9,7 +9,9 @@
 #include "thread_response.h"
 #include "ts_alert_queue.h"
 #include <json-c/json.h>
-
+#include <unistd.h>
+extern AlertQueue alertQueue;
+extern pthread_mutex_t client_sockets_mutex;
 static FILE* logfp = NULL;
 
 // IP 4바이트를 dotted string으로 변환
@@ -124,7 +126,7 @@ void *response_thread_main(void *args)
 
     return NULL;
 }
-
+/*
 // 각 클라이언트와의 통신을 전담하는 스레드 함수
 void* handle_client_comm(void* arg) {
     int client_sock = *(int*)arg;
@@ -189,3 +191,4 @@ void* handle_client_comm(void* arg) {
     close(client_sock);
     return NULL;
 }
+    */
