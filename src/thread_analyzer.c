@@ -418,6 +418,24 @@ void* analyzer_thread_main(void* args) {
             if (!(*isRunning)) break;
             continue;
         }
+
+        // 5088 번 포트 예외 처리(카메라 실시간 스트리밍)
+        // 5088번 포트를 사용하는 패킷은 분석하지 않고 건너뛴다.
+        uint8_t proto_ex = data->ipHeader.protocol;
+        if (proto_ex == IPPROTO_TCP) { // TCP 프로토콜인 경우에만 포트 확인
+            uint16_t dport_ex = ntohs(data->tcpHeader.dstPort);
+            uint16_t sport_ex = ntohs(data->tcpHeader.srcPort);
+
+            if (dport_ex == 5088 || sport_ex == 5088) {
+                // 예외 포트이므로, 메모리를 해제하고 다음 패킷을 처리하러 간다.
+                // printf("[Analyzer DEBUG] skip packet camara streaming on port 5088.\n");
+                if (data->data != NULL) {
+                    free(data->data);
+                }
+                free(data);
+                continue; // while(1) 루프의 처음으로 돌아감
+            }
+        }
         
         // 1. 룰 매칭
         Rule* rule = ruleSet.head;
