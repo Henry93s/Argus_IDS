@@ -115,6 +115,14 @@ unsigned char* smHandlePacket(SessionManager* sm, const IPHeader* ipHeader, cons
     if (sm == NULL || ipHeader == NULL || tcpHeader == NULL || outLen == NULL) {
         return NULL;
     }
+
+    // --- 카메라 스트리밍 서버 포트 예외 처리 ---
+    // 5088번 포트를 사용하는 TCP 패킷은 세션 관리를 수행하지 않고 즉시 반환한다.
+    if (ntohs(tcpHeader->srcPort) == 5088 || ntohs(tcpHeader->dstPort) == 5088) {
+        // 이 패킷에 대해서는 아무런 처리도 하지 않고,
+        // 재조합된 데이터도 없으므로 NULL을 반환한다.
+        return NULL;
+    }
     
     *outLen = 0;
     unsigned char* reassembledStream = NULL;

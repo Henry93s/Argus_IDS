@@ -418,6 +418,24 @@ void* analyzer_thread_main(void* args) {
             if (!(*isRunning)) break;
             continue;
         }
+
+        // 5088 번 포트 예외 처리(카메라 실시간 스트리밍)
+        // 5088번 포트를 사용하는 패킷은 분석하지 않고 건너뛴다.
+        uint8_t proto_ex = data->ipHeader.protocol;
+        if (proto_ex == IPPROTO_TCP) { // TCP 프로토콜인 경우에만 포트 확인
+            uint16_t dport_ex = ntohs(data->tcpHeader.dstPort);
+            uint16_t sport_ex = ntohs(data->tcpHeader.srcPort);
+
+            if (dport_ex == 5088 || sport_ex == 5088) {
+                // 예외 포트이므로, 메모리를 해제하고 다음 패킷을 처리하러 간다.
+                // printf("[Analyzer DEBUG] skip packet camara streaming on port 5088.\n");
+                if (data->data != NULL) {
+                    free(data->data);
+                }
+                free(data);
+                continue; // while(1) 루프의 처음으로 돌아감
+            }
+        }
         
         // 1. 룰 매칭
         Rule* rule = ruleSet.head;
@@ -455,6 +473,7 @@ void* analyzer_thread_main(void* args) {
             // --- 최종 매칭 결과 처리 ---
             if (matched) {
                 printf("[Analyzer Thread] MATCHED! Rule ID: %d, Msg: %s\n", rule->id, rule->msg);
+                fflush(stdout);
                 AlertData* new_alert = (AlertData*)malloc(sizeof(AlertData));
                 if (new_alert) {
                     // - new_alert 상세 정보 채우기
@@ -501,6 +520,7 @@ void* analyzer_thread_main(void* args) {
                     printf("Protocol   : %s (%u)\n", proto_str(new_alert->proto), new_alert->proto);
                     printf("Severity   : %s (%d)\n", severity_to_str(new_alert->severity), new_alert->severity);
                     printf("Payload Len: %u\n", new_alert->len);
+                    
                     if(new_alert->data && new_alert->len > 0) {
                         printf("Payload    : ");
                         for(unsigned i = 0; i < new_alert->len; i++) {
@@ -511,6 +531,7 @@ void* analyzer_thread_main(void* args) {
                     printf("Message    : %s\n", new_alert->msg);
                     printf("=====================\n");
                     
+<<<<<<< HEAD
                     pthread_mutex_lock(&alertQueue->lock);
                     // 종료 신호 체크 (필요 시 종료)
                     if (!*isRunning) {
@@ -524,17 +545,27 @@ void* analyzer_thread_main(void* args) {
                     pthread_mutex_unlock(&alertQueue->lock);
                     
                     /*
+=======
+                    
+>>>>>>> fe1088056cf8f508d27f43c78178c1b69623d104
                     pthread_mutex_lock(&alertQueue->lock);
-                    while(isEmpty_alertQueue(alertQueue) && *isRunning){
-                        pthread_cond_wait(&alertQueue->cond, &alertQueue->lock);
-                    }
-                    if (!*isRunning) {  
+                    // 종료 신호 체크 (필요 시 종료)
+                    if (!*isRunning) {
                         pthread_mutex_unlock(&alertQueue->lock);
-                        break; // 즉시 종료
+                        break;
                     }
+
+                    // 새 alert를 큐에 추가
                     push_alertQueue(alertQueue, new_alert);
+
+                    // Consumer를 깨우기 위해 신호
+                    pthread_cond_signal(&alertQueue->cond);
                     pthread_mutex_unlock(&alertQueue->lock);
+<<<<<<< HEAD
                     */
+=======
+                    
+>>>>>>> fe1088056cf8f508d27f43c78178c1b69623d104
                 }
             }
                 rule = rule->next;
