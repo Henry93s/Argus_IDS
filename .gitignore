@@ -3,3 +3,4 @@
 .vscode/settings.json
 IDS_rules/IDS_rules.conf
 gdb
+argus

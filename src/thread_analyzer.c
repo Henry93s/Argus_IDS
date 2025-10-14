@@ -531,7 +531,6 @@ void* analyzer_thread_main(void* args) {
                     printf("Message    : %s\n", new_alert->msg);
                     printf("=====================\n");
                     
-<<<<<<< HEAD
                     pthread_mutex_lock(&alertQueue->lock);
                     // 종료 신호 체크 (필요 시 종료)
                     if (!*isRunning) {
@@ -545,9 +544,6 @@ void* analyzer_thread_main(void* args) {
                     pthread_mutex_unlock(&alertQueue->lock);
                     
                     /*
-=======
-                    
->>>>>>> fe1088056cf8f508d27f43c78178c1b69623d104
                     pthread_mutex_lock(&alertQueue->lock);
                     // 종료 신호 체크 (필요 시 종료)
                     if (!*isRunning) {
@@ -561,11 +557,7 @@ void* analyzer_thread_main(void* args) {
                     // Consumer를 깨우기 위해 신호
                     pthread_cond_signal(&alertQueue->cond);
                     pthread_mutex_unlock(&alertQueue->lock);
-<<<<<<< HEAD
                     */
-=======
-                    
->>>>>>> fe1088056cf8f508d27f43c78178c1b69623d104
                 }
             }
                 rule = rule->next;
