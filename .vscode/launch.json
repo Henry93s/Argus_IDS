@@ -1,13 +1,34 @@
+// {
+//   "version": "0.2.0",
+//   "configurations": []
+// }
 {
-  "version": "0.2.0",
-  "configurations": [
-    // {
-    //   "name": "C/C++ Runner: Debug Session",
-    //   "type": "cppbuild",
-    //   "request": "launch",
-    //   "args": [],
-    //   "cwd": "/Users/geonwoohyung/Documents/ArgusServer",
-    //   "program": "/Users/geonwoohyung/Documents/ArgusServer/build/Debug/outDebug"
-    // }
-  ]
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Argus_IPS",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/argus",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "logging": { "trace": true, "traceResponse": true },
+            "MIMode": "gdb",
+            "miDebuggerPath": "${workspaceFolder}/gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "preLaunchTask": "build Argus_IPS",
+            // "linux": {
+            //     "command": "sudo"
+            // }
+        }
+    ]
 }

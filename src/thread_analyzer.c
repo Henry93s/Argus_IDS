@@ -369,7 +369,7 @@ const char* proto_str(uint8_t p) {
 void* analyzer_thread_main(void* args) {
     ThreadArgs* thread_args = (ThreadArgs*)args;
     AnalyzingDataQueue* analyzingQueue = thread_args->analyzingQueue;
-    // AlertQueue* alertQueue = thread_args->alertQueue;
+    AlertQueue* alertQueue = thread_args->alertQueue;
     volatile sig_atomic_t* isRunning = thread_args->isRunning;
 
     // 1. 실행파일 경로 가져오기
@@ -483,7 +483,7 @@ void* analyzer_thread_main(void* args) {
                     // 5. msg
                     strncpy(new_alert->msg, rule->msg, sizeof(new_alert->msg) - 1);
                     // new_alert DEBUG 출력
-                    /*
+                    
                     printf("======= ALERT =======\n");
                     printf("Time       : %s\n", new_alert->time);
                     printf("srcIp: %u.%u.%u.%u\n",
@@ -510,9 +510,20 @@ void* analyzer_thread_main(void* args) {
                     }
                     printf("Message    : %s\n", new_alert->msg);
                     printf("=====================\n");
-                    */
-                    AlertQueue* alertQueue = thread_args->alertQueue;
-
+                    
+                    pthread_mutex_lock(&alertQueue->lock);
+                    // 종료 신호 체크 (필요 시 종료)
+                    if (!*isRunning) {
+                        pthread_mutex_unlock(&alertQueue->lock);
+                        break;
+                    }
+                    // 새 alert를 큐에 추가
+                    push_alertQueue(alertQueue, new_alert);
+                    // Consumer를 깨우기 위해 신호
+                    pthread_cond_signal(&alertQueue->cond);
+                    pthread_mutex_unlock(&alertQueue->lock);
+                    
+                    /*
                     pthread_mutex_lock(&alertQueue->lock);
                     while(isEmpty_alertQueue(alertQueue) && *isRunning){
                         pthread_cond_wait(&alertQueue->cond, &alertQueue->lock);
@@ -523,6 +534,7 @@ void* analyzer_thread_main(void* args) {
                     }
                     push_alertQueue(alertQueue, new_alert);
                     pthread_mutex_unlock(&alertQueue->lock);
+                    */
                 }
             }
                 rule = rule->next;

@@ -50,6 +50,41 @@ static ssize_t write_all(int fd, const void* buf, size_t len) {
 // 전역 서버 소켓(== server_sock) -> 클라이언트 연결 관리/종료 시
 int server_sock_global = -1; // +init
 
+// log
+
+
+void log_alert(FILE* logfp, const AlertContent* a) {
+    if (!logfp) return;
+
+    char srcip[16], dstip[16];
+    snprintf(srcip, sizeof(srcip), "%u.%u.%u.%u",
+             a->srcIp[0], a->srcIp[1], a->srcIp[2], a->srcIp[3]);
+    snprintf(dstip, sizeof(dstip), "%u.%u.%u.%u",
+             a->dstIp[0], a->dstIp[1], a->dstIp[2], a->dstIp[3]);
+
+    fprintf(logfp,
+        "[%s] %s:%u -> %s:%u proto=%u sev=%d len=%u msg=\"%s\"\n",
+        a->time,
+        srcip, a->srcPort,
+        dstip, a->dstPort,
+        a->proto,
+        a->severity,
+        a->len,
+        a->msg
+    );
+
+    if (a->data && a->len > 0) {
+        fprintf(logfp, "Payload(hex): ");
+        for (unsigned i = 0; i < a->len && i < 32; i++) {
+            fprintf(logfp, "%02x ", a->data[i]);
+        }
+        if (a->len > 32) fprintf(logfp, "...(+%u bytes)", a->len - 32);
+        fputc('\n', logfp);
+    }
+
+    fprintf(logfp, "----------------------------------------\n");
+    fflush(logfp);  // 즉시 디스크 반영
+}
 
 // 클라이언트 연결 관리를 위한 전역 변수
 #define MAX_CLIENTS 10
@@ -302,26 +337,52 @@ void handle_shutdown_signal(int signal) {
 // 각 클라이언트와의 통신을 전담하는 스레드 함수
 void* handle_client_comm(void* arg) {
     int client_sock = *(int*)arg;
-    // 동적 할당된 메모리 해제
-    free(arg);
     char buffer[BUFSIZ];
-    int read_len;
+    int read_len = 1;
 
-    // 서버의 각 통신 스레드는 자신만의 클라이언트와 계속 통신
-    while ((read_len = read(client_sock, buffer, sizeof(buffer) - 1)) > 0) {
-        buffer[read_len] = '\0';
-        printf("[Client %d] 메시지 수신: %s", client_sock, buffer);
+    FILE* logfp = NULL;
+    logfp = fopen("alerts.log", "a");  // append 모드
+    if (!logfp) {
+        printf("로그 파일 열기 실패\n");
+        return NULL;
+    }
+    
 
-        // Todo list 5주차 예정 (직접 명령 받을 때 추가 json 받고 파싱) : 여기서 수신된 JSON 명령을 파싱하고,
-        // AlertQueue나 다른 메커니즘을 통해 다른 스레드에 작업을 요청해야 함.
-        // (예: "스트리밍 시작" 명령을 받으면, 홈캠 서버로 전달)
-
+    do
+    {
         // 명령 처리 후 응답처리 (간단하게 일단.. 첫 싲ㅏㄱ이므로 !)
-        AlertContent* alert = peek_alertQueue(&alertQueue);
-
         json_object* alertObj = json_object_new_object();
 
-        json_object_object_add(alertObj, "data", json_object_new_string(alert->data));
+        // strcpy(buffer, "empty");
+
+        // //pthread_mutex_lock(&alertQueue.lock);
+        
+        // if(isEmpty_alertQueue(&alertQueue)){
+        //     if (write(client_sock, buffer, BUFSIZ) < 0) {
+        //         perror("write_all");
+        //     }
+        //     continue;
+        // }
+
+        pthread_mutex_lock(&alertQueue.lock);
+        while (isEmpty_alertQueue(&alertQueue)) {
+            pthread_cond_wait(&alertQueue.cond, &alertQueue.lock);
+        }
+
+        // 큐에서 데이터 꺼내기
+        AlertContent* alert = peek_alertQueue(&alertQueue);
+        pop_alertQueue(&alertQueue);
+
+        pthread_mutex_unlock(&alertQueue.lock);
+
+        // log
+        log_alert(logfp, alert);
+
+        // Consumer를 깨우기 위해 신호
+        // pthread_cond_signal(&alertQueue.cond);
+        //pthread_mutex_unlock(&alertQueue.lock);
+
+        // json_object_object_add(alertObj, "data", json_object_new_string(alert->data));
         json_object_object_add(alertObj, "dstIp0", json_object_new_int(alert->dstIp[0]));
         json_object_object_add(alertObj, "dstIp1", json_object_new_int(alert->dstIp[1]));
         json_object_object_add(alertObj, "dstIp2", json_object_new_int(alert->dstIp[2]));
@@ -332,24 +393,87 @@ void* handle_client_comm(void* arg) {
         json_object_object_add(alertObj, "proto", json_object_new_int(alert->proto));
         json_object_object_add(alertObj, "severity", json_object_new_int(alert->severity));
         json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[0]));
-        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[1]));
-        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[2]));
-        json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[3]));
-        json_object_object_add(alertObj, "dstPort", json_object_new_int(alert->srcPort));
+        json_object_object_add(alertObj, "srcIp1", json_object_new_int(alert->srcIp[1]));
+        json_object_object_add(alertObj, "srcIp2", json_object_new_int(alert->srcIp[2]));
+        json_object_object_add(alertObj, "srcIp3", json_object_new_int(alert->srcIp[3]));
+        json_object_object_add(alertObj, "srcPort", json_object_new_int(alert->srcPort));
         json_object_object_add(alertObj, "time", json_object_new_string(alert->time));
 
-        const char* alertObjStr = json_object_to_json_string(alertObj);
-        
-        if (write(client_sock, alertObjStr, strlen(alertObjStr)) < 0) {
-            perror("write_all");
+        strcpy(buffer, json_object_to_json_string(alertObj));
+
+        if(write(client_sock, buffer, strlen(buffer)) < 0){
+            perror("Sending to client failed.");
         }
 
-//        (void)write(client_sock, "명령 수신 완료\n", strlen("명령 수신 완료\n"));
-    }
+        if((read_len = read(client_sock, buffer, sizeof(buffer) - 1)) <= 0){
+            perror("Receiving from client failed.");
+        }
+        // const char* alertObjStr = json_object_to_json_string(alertObj);
+    } while (read_len > 0);
+    
+    fclose(logfp);
+    logfp = NULL;
+//     // 서버의 각 통신 스레드는 자신만의 클라이언트와 계속 통신
+//     while ((read_len = read(client_sock, buffer, sizeof(buffer) - 1)) > 0) {
+//         buffer[read_len] = '\0';
+//         printf("[Client %d] 메시지 수신: %s", client_sock, buffer);
+
+//         // Todo list 5주차 예정 (직접 명령 받을 때 추가 json 받고 파싱) : 여기서 수신된 JSON 명령을 파싱하고,
+//         // AlertQueue나 다른 메커니즘을 통해 다른 스레드에 작업을 요청해야 함.
+//         // (예: "스트리밍 시작" 명령을 받으면, 홈캠 서버로 전달)
+
+//         // 명령 처리 후 응답처리 (간단하게 일단.. 첫 싲ㅏㄱ이므로 !)
+//         json_object* alertObj = json_object_new_object();
+
+//         strcpy(buffer, "empty");
+
+//         //pthread_mutex_lock(&alertQueue.lock);
+        
+//         if(isEmpty_alertQueue(&alertQueue)){
+//             if (write(client_sock, buffer, BUFSIZ) < 0) {
+//                 perror("write_all");
+//             }
+//             continue;
+//         }
+
+//         AlertContent* alert = peek_alertQueue(&alertQueue);
+//         pop_alertQueue(&alertQueue);
+
+//         // Consumer를 깨우기 위해 신호
+//         // pthread_cond_signal(&alertQueue.cond);
+//         //pthread_mutex_unlock(&alertQueue.lock);
+
+//         json_object_object_add(alertObj, "data", json_object_new_string(alert->data));
+//         json_object_object_add(alertObj, "dstIp0", json_object_new_int(alert->dstIp[0]));
+//         json_object_object_add(alertObj, "dstIp1", json_object_new_int(alert->dstIp[1]));
+//         json_object_object_add(alertObj, "dstIp2", json_object_new_int(alert->dstIp[2]));
+//         json_object_object_add(alertObj, "dstIp3", json_object_new_int(alert->dstIp[3]));
+//         json_object_object_add(alertObj, "dstPort", json_object_new_int(alert->dstPort));
+//         json_object_object_add(alertObj, "len", json_object_new_int(alert->len));
+//         json_object_object_add(alertObj, "msg", json_object_new_string(alert->msg));
+//         json_object_object_add(alertObj, "proto", json_object_new_int(alert->proto));
+//         json_object_object_add(alertObj, "severity", json_object_new_int(alert->severity));
+//         json_object_object_add(alertObj, "srcIp0", json_object_new_int(alert->srcIp[0]));
+//         json_object_object_add(alertObj, "srcIp1", json_object_new_int(alert->srcIp[1]));
+//         json_object_object_add(alertObj, "srcIp2", json_object_new_int(alert->srcIp[2]));
+//         json_object_object_add(alertObj, "srcIp3", json_object_new_int(alert->srcIp[3]));
+//         json_object_object_add(alertObj, "srcPort", json_object_new_int(alert->srcPort));
+//         json_object_object_add(alertObj, "time", json_object_new_string(alert->time));
+
+//         const char* alertObjStr = json_object_to_json_string(alertObj);
+        
+//         if (write(client_sock, alertObjStr, strlen(alertObjStr)) < 0) {
+//             perror("write_all");
+//         }
+
+// //        (void)write(client_sock, "명령 수신 완료\n", strlen("명령 수신 완료\n"));
+//     }
 
     // read()가 0 이하를 반환하면 클라이언트 연결이 끊긴 것
     printf("관제 클라이언트(%d) 연결 종료.\n", client_sock);
     
+    // 동적 할당된 메모리 해제
+    free(arg);
     // 전역 소켓 배열에서 자신을 제거 (뮤텍스로 보호)
     pthread_mutex_lock(&client_sockets_mutex);
     for (int i = 0; i < MAX_CLIENTS; i++) {
@@ -452,7 +576,7 @@ void* client_connection_thread(void* arg) {
             const char* full = "서버가 가득 찼습니다.\n";
             (void)write_all(client_sock, full, strlen(full));
 
-//            (void)write(client_sock, "서버가 가득 찼습니다.\n", strlen("서버가 가득 찼습니다.\n"));
+//          (void)write(client_sock, "서버가 가득 찼습니다.\n", strlen("서버가 가득 찼습니다.\n"));
             close(client_sock);
         }
     }
