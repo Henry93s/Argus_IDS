@@ -65,6 +65,7 @@
     "signal.h": "c",
     "shm_ipc.h": "c",
     "linkedlist.h": "c",
-    "ts_alert_queue.h": "c"
+    "ts_alert_queue.h": "c",
+    "nfq_iface.h": "c"
   }
 }

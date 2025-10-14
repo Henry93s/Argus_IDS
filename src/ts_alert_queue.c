@@ -82,6 +82,7 @@ void printList_alertQueue(AlertQueue *list)
 
 void tsAlertqDestroy(AlertQueue *q)
 {
+    pthread_mutex_lock(&q->lock);
     while(!isEmpty_alertQueue(q)){
         AlertContent* peeked = peek_front_alertQueue(q);
         clear_alert(peeked);
